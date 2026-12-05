@@ -1,10 +1,30 @@
 # GitHub Gists API
 
-`GET /<user>` returns that GitHub user's public Gists as a JSON list.
+A small HTTP service that looks up one GitHub user's public Gists and returns them as a short JSON list. The username is the path: `GET /octocat` asks for the public Gists of the `octocat` account. The service calls GitHub, keeps only `id`, `description`, `url`, file names, and `created_at`, and turns GitHub failures into clear status codes.
+
+## Example
+
+With the service running on port 8080:
 
 ```bash
 curl http://localhost:8080/octocat
 ```
+
+That calls `https://api.github.com/users/octocat/gists` and returns a list like this (one item shown):
+
+```json
+[
+  {
+    "id": "6cad326836d38bd3a7ae",
+    "description": "Hello world!",
+    "url": "https://gist.github.com/octocat/6cad326836d38bd3a7ae",
+    "files": ["hello_world.rb"],
+    "created_at": "2014-10-01T16:19:34Z"
+  }
+]
+```
+
+Any other GitHub username works the same way. `GET /someuser` returns that user's public Gists, or `[]` when the user has none.
 
 ## Endpoints
 
@@ -103,10 +123,3 @@ docker ps        # the STATUS column shows "(healthy)" after a few seconds
 - **Thin GitHub boundary**: only `fetch_public_gists()` talks to GitHub. Tests replace it, and the timeout and URL can be configured.
 - **Explicit error mapping**: each failure gets a clear status code rather than a generic 500.
 - **Multi-stage Docker build**: dependencies are installed in a builder stage. The final image contains only the virtualenv and `app.py`, runs as a non-root user, and uses `gunicorn` instead of Flask's development server.
-
-## Next steps (if there were more time)
-
-- Pagination with `?page=` and `per_page`. GitHub returns 30 Gists per page by default.
-- Short TTL cache to save rate limit calls.
-- Structured JSON logs and metrics.
-- Retry with backoff for 5xx responses.
