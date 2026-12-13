@@ -41,6 +41,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH"
 
+# Apply OS security patches from the base image. Trivy found fixable HIGH
+# vulnerabilities in Debian packages (glibc, openssl, libzstd).
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 # Run as a non-root user. If the app is compromised, it has fewer rights.
 RUN useradd --create-home --uid 10001 appuser
 
