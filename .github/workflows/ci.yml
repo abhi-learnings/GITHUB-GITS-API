@@ -98,6 +98,40 @@ jobs:
           severity: "CRITICAL,HIGH"
 
       # 8. Push image to Docker Hub (runs on push to main or manual dispatch, not PRs)
+      - name: Validate Docker Hub credentials format
+        if: github.event_name != 'pull_request'
+        env:
+          DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "DOCKERHUB_USERNAME length: ${#DH_USER}"
+          echo "DOCKERHUB_TOKEN length: ${#DH_TOKEN}"
+
+          if [ -z "$DH_USER" ]; then
+            echo "::error::DOCKERHUB_USERNAME secret is empty or not set."
+            exit 1
+          fi
+          if [[ "$DH_USER" == *"@"* ]]; then
+            echo "::error::DOCKERHUB_USERNAME looks like an email address. Use your Docker Hub username (e.g. nittala247)."
+            exit 1
+          fi
+          if [[ "$DH_USER" =~ [[:space:]] ]]; then
+            echo "::error::DOCKERHUB_USERNAME contains whitespace."
+            exit 1
+          fi
+
+          if [ -z "$DH_TOKEN" ]; then
+            echo "::error::DOCKERHUB_TOKEN secret is empty or not set."
+            exit 1
+          fi
+          if [[ "$DH_TOKEN" != dckr_pat_* ]]; then
+            echo "::warning::DOCKERHUB_TOKEN does not start with 'dckr_pat_'. Make sure it is a Docker Hub Personal Access Token."
+          fi
+          if [[ "$DH_TOKEN" =~ [[:space:]] ]]; then
+            echo "::error::DOCKERHUB_TOKEN contains whitespace or newlines."
+            exit 1
+          fi
+
       - name: Log in to Docker Hub
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
